@@ -51,6 +51,12 @@ private fun RpbApp() {
     val sessions by sessionRepository.sessions.collectAsState(initial = emptyList())
     var tab by remember { mutableIntStateOf(0) }
     var snapshot by remember { mutableStateOf(DeviceMonitor(context).snapshot()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000)
+            snapshot = DeviceMonitor(context).snapshot()
+        }
+    }
     var running by remember { mutableStateOf(false) }
     var startedAt by remember { mutableLongStateOf(0L) }
     var elapsedMs by remember { mutableLongStateOf(0L) }
@@ -89,6 +95,9 @@ private fun RpbApp() {
                 when (tab) {
                     0 -> {
                         Text("Visão geral do dispositivo", color = Muted)
+                        val warnings = com.amora.rpb.monitor.AlertPolicy.warnings(snapshot)
+                        warnings.forEach { warning -> InfoCard("Atenção", warning) }
+                        if (warnings.isEmpty()) InfoCard("Condição do dispositivo", "Nenhum alerta nos limites configurados. Os indicadores são atualizados a cada 30 segundos enquanto esta tela está aberta.")
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             MetricCard("RAM disponível", "${snapshot.availableRamMb} MB", Modifier.weight(1f))
                             MetricCard("Bateria", snapshot.batteryPercent?.let { "$it%" } ?: "N/D", Modifier.weight(1f))
